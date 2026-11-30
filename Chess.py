@@ -6,8 +6,7 @@ class Chess:
 
         def __init__(self, fen = None) -> None:
 
-            self.fen_state = fen
-            self.board_state = self.fen_to_board(self.fen_state, empty=".")
+            self.board_state = self.fen_to_board(fen, empty=".")
 
 
         @classmethod
@@ -62,13 +61,24 @@ class Chess:
 
 
     def __init__(self, fen = None) -> None:
-            if fen is not None:
+            fen = fen if fen is not None else self.start_position_fen
+            fen_fields = fen.strip().split()
+            self.board = Chess.Board(fen)
+            self.active_color = fen_fields[1] if len(fen_fields) > 1 else "w"
+            self.castling_rights = fen_fields[2] if len(fen_fields) > 2 else "-"
+            self.en_passant_target = fen_fields[3] if len(fen_fields) > 3 else "-"
+            self.halfmove_clock = fen_fields[4] if len(fen_fields) > 4 else "0"
+            self.fullmove_number = fen_fields[5] if len(fen_fields) > 5 else "1"
 
-                self.board = Chess.Board(fen)
-
-            else:
-
-                self.board = Chess.Board(self.start_position_fen)
+    def to_fen(self) -> str:
+        return " ".join((
+            self.board.board_to_fen(self.board.board_state),
+            self.active_color,
+            self.castling_rights,
+            self.en_passant_target,
+            self.halfmove_clock,
+            self.fullmove_number,
+        ))
 
 
 
@@ -84,6 +94,5 @@ if __name__ == "__main__":
         chess = Chess()
 
     print(chess.board.board_state)
-    print(chess.board.fen_state)
     print(f"Lelele {[len(x) for x in chess.board.board_state]} {len(chess.board.board_state)}")
-    print(chess.board.board_to_fen(chess.board.board_state))
+    print(chess.to_fen())

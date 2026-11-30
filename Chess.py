@@ -5,6 +5,7 @@ class Chess:
     class Board:
 
         def __init__(self, fen = None) -> None:
+            """Create the board placement from a FEN string."""
 
             self.board_state = self.fen_to_board(fen, empty=".")
 
@@ -18,6 +19,7 @@ class Chess:
             halfmove_clock: str,
             fullmove_number: str,
         ) -> str:
+            """Serialize the board and metadata as a complete FEN string."""
             if len(board) != 8 or any(len(row) != 8 for row in board):
                 raise ValueError("Invalid board: expected 8 ranks of 8 squares")
 
@@ -53,6 +55,7 @@ class Chess:
 
         @classmethod
         def fen_to_board(cls, fen: str, empty: str = ".") -> list[list[str]]:
+            """Parse FEN piece placement into an 8×8 board."""
 
             placement = fen.strip().split()[0]
             ranks = placement.split("/")
@@ -77,6 +80,7 @@ class Chess:
 
 
     def __init__(self, fen = None) -> None:
+            """Initialize the board and game metadata from a FEN string."""
             fen = fen if fen is not None else self.start_position_fen
             fen_fields = fen.strip().split()
             self.board = Chess.Board(fen)
@@ -88,6 +92,7 @@ class Chess:
 
 
     def all_legal_moves(self, board: list[list[str]], color: str) -> list[str]:
+        """Return the side's legal moves in standard algebraic notation."""
         if color not in ("w", "b"):
             raise ValueError("Color must be 'w' or 'b'")
         if len(board) != 8 or any(len(row) != 8 for row in board):
@@ -175,20 +180,24 @@ class Chess:
 
     @staticmethod
     def coords_to_square(row: int, column: int) -> str:
+        """Convert zero-based board coordinates to algebraic notation."""
         return "abcdefgh"[column] + str(8 - row)
 
     @staticmethod
     def square_to_coords(square: str) -> tuple[int, int] | None:
+        """Convert an algebraic square to zero-based board coordinates."""
         if len(square) != 2 or square[0] not in "abcdefgh" or square[1] not in "12345678":
             return None
         return 8 - int(square[1]), "abcdefgh".index(square[0])
 
     @staticmethod
     def is_enemy_piece(piece: str, color: str) -> bool:
+        """Return whether a non-empty piece belongs to the opposing side."""
         return piece != "." and piece.isupper() != (color == "w")
 
     @staticmethod
     def find_king(board: list[list[str]], color: str) -> tuple[int, int] | None:
+        """Find the specified king and return its board coordinates."""
         king = "K" if color == "w" else "k"
         for row in range(8):
             for column in range(8):
@@ -200,6 +209,7 @@ class Chess:
     def is_square_attacked(
         board: list[list[str]], row: int, column: int, by_color: str
     ) -> bool:
+        """Check whether the specified side attacks a board square."""
         pawn = "P" if by_color == "w" else "p"
         pawn_source_row = row + (1 if by_color == "w" else -1)
         for pawn_column in (column - 1, column + 1):
@@ -253,6 +263,7 @@ class Chess:
         castling_rights: str,
         en_passant_target: str,
     ) -> list[tuple[int, int, int, int, str | None, str | None]]:
+        """Generate candidate moves before checking king safety."""
         moves = []
         direction = -1 if color == "w" else 1
         pawn_start_row = 6 if color == "w" else 1
@@ -260,6 +271,7 @@ class Chess:
         en_passant = self.square_to_coords(en_passant_target)
 
         def add_move(from_row, from_column, to_row, to_column, special=None):
+            """Add a candidate move, expanding pawn promotions as needed."""
             if to_row == promotion_row and board[from_row][from_column].lower() == "p":
                 for promoted_piece in "QRBN":
                     moves.append((from_row, from_column, to_row, to_column, promoted_piece, special))
@@ -360,6 +372,7 @@ class Chess:
         return moves
 
     def apply_move(self, board, move, castling_rights):
+        """Apply a move to a copy of the board and update special-move rights."""
         from_row, from_column, to_row, to_column, promotion, special = move
         moving_piece = board[from_row][from_column]
         color = "w" if moving_piece.isupper() else "b"
@@ -413,6 +426,7 @@ class Chess:
         return next_board, ordered_rights, next_en_passant
 
     def legal_moves(self, board, color, castling_rights, en_passant_target):
+        """Keep candidate moves that leave the moving side's king safe."""
         opponent = "b" if color == "w" else "w"
         legal_moves = []
         for move in self.pseudo_legal_moves(

@@ -1,0 +1,18 @@
+# Dataset (too big for git, ~800 MB) — download it again on each machine
+*.csv
+
+# Python virtual environment and caches
+.venv/
+__pycache__/
+*.pyc
+
+# Jupyter autosave copies
+.ipynb_checkpoints/
+
+# Editor / tool config specific to this machine
+.idea/
+.mcp.json
+
+# Saved model weights (we'll create these later; they can get big)
+*.pt
+*.pth

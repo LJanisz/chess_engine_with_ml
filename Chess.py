@@ -1,8 +1,34 @@
+import numpy as np
+
+
+
 class Chess:
+
+
 
     start_position_fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
     class Board:
+
+        pice_to_ml = {
+
+            # values are now lists of real numbers (ints), not strings
+            ".": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], #empty
+            "p": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], #pawn black
+            "r": [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], #rook black
+            "n": [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0], #knight black
+            "b": [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0], #bishop black
+            "q": [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], #queen black
+            "k": [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], #king black
+            "P": [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0], #pawn white
+            "R": [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0], #rook white
+            "N": [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], #knight white
+            "B": [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], #bishop white
+            "Q": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], #queen white
+            "K": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], #king white
+
+
+        }
 
         def __init__(self, fen = None) -> None:
             """Create the board placement from a FEN string."""
@@ -76,6 +102,64 @@ class Chess:
                     raise ValueError("Invalid FEN: rank does not sum to 8 squares")
                 board.append(row)
             return board
+
+        @classmethod
+        def row_in_fen_to_ml_notation(cls, fen_row: str) -> list[int]:
+            """Turn one FEN rank (e.g. "4p3") into a flat list of 8*12 = 96 numbers."""
+
+            out = []  # plain Python list: it has .append/.extend, np.array doesn't
+
+            for squer in fen_row:
+
+                if squer in cls.pice_to_ml:
+
+                    # extend (not append) keeps the list flat: adds 12 numbers, not 1 nested list
+                    out.extend(cls.pice_to_ml[squer])
+
+                else:
+
+                    # a digit = that many empty squares; list * n repeats the list n times
+                    out.extend(cls.pice_to_ml["."] * int(squer))
+
+            return out
+
+
+        @classmethod
+        def fen_to_ml_notation(cls, fen: str) -> np.ndarray:
+            """Turn a full FEN into a flat array of 768 + 1 + 4 + 8 = 781 numbers."""
+
+            out = []
+
+            fen_board, fen_additional = fen.strip().split(" ", 1)
+
+            # split the board part into its 8 ranks first, then encode each rank
+            for row in fen_board.split("/"):
+
+                out.extend(cls.row_in_fen_to_ml_notation(row))
+
+            # split the *additional* part (side, castling, en passant, clocks)
+            fen_additional = fen_additional.split(" ")
+            side, castling, en_passant = fen_additional[0], fen_additional[1], fen_additional[2]
+
+            # side to move: always exactly 1 number, so every position has the same length
+            out.append(1 if side == "w" else 0)
+
+            # castling: 4 independent yes/no numbers (not one-hot: several can be 1 at once)
+            for right in "KQkq":
+                out.append(1 if right in castling else 0)
+
+            # en passant: one-hot over the 8 files a-h (all zeros if there is none)
+            ep_files = [0] * 8
+            if en_passant != "-":
+                ep_files["abcdefgh".index(en_passant[0])] = 1
+            out.extend(ep_files)
+
+            # convert to a numpy array of float32 only once, at the end (what PyTorch expects)
+            return np.array(out, dtype=np.float32)
+
+
+
+
 
 
 
